@@ -44,6 +44,7 @@ public class CategoryService implements IService<RequestCategoryDto, ResponseCat
 	}
 
 	@Override
+  @Transactional
 	public ResponseCategoryDto update(UUID id, RequestCategoryDto dto) {
 		try {
 			var category = repository.getReferenceById(id);

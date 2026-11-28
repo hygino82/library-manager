@@ -34,6 +34,7 @@ export class CategoryForm implements OnInit {
 
     if (id) {
       this.editMode = true;
+      this.id = id;
       this.findCategory(id);
     }
   }
@@ -48,16 +49,18 @@ export class CategoryForm implements OnInit {
       description
     };
 
-    console.log(requestCategory);
-
     if (!this.editMode) {
-      const response = this.service.saveCategory(requestCategory);
-      console.log(response);
+      this.service.saveCategory(requestCategory).subscribe({
+        next: () => this.router.navigate(['/categories']),
+        error: (err) => console.error('Erro ao salvar categoria', err)
+      });
     }
 
     else {
-      const response = this.service.updateCategory(this.id, requestCategory);
-      console.log(response);
+      this.service.updateCategory(this.id, requestCategory).subscribe({
+        next: () => this.router.navigate(['/categories']),
+        error: (err) => console.error('Erro ao atualizar categoria', err)
+      });
     }
   }
 

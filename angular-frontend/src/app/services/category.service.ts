@@ -8,15 +8,14 @@ import { Observable } from 'rxjs';
   providedIn: 'root',
 })
 export class CategoryService {
-  constructor(private http: HttpClient) {
-  }
+  constructor(private http: HttpClient) {}
 
   getCategories(): Observable<CategoryPage> {
     return this.http.get<CategoryPage>(`${BASE_URL}/category`, {});
   }
 
-  async saveCategory(dto: RequestCategoryDto) {
-    return await this.http.post<CategoryDto>(`${BASE_URL}/category`, dto, {});
+  saveCategory(dto: RequestCategoryDto) {
+    return this.http.post<CategoryDto>(`${BASE_URL}/category`, dto, {});
   }
 
   findCategory(id: string) {
