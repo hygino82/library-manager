@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
 import { CategoryDto, CategoryPage, RequestCategoryDto } from '../../custom.types';
 import { BASE_URL } from '../../utils';
-import { Observable } from 'rxjs';
 
 @Injectable({
   providedIn: 'root',

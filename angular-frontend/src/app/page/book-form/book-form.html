@@ -1,25 +1,57 @@
-<form>
-  <label for="title">Título</label><br>
-  <input type="text" name="title" id="title" [(ngModel)]="title"> <br>
+<p-card header="Livro" styleClass="book-card">
+  <form (ngSubmit)="saveBook()" #form="ngForm" class="form">
+    <p-floatlabel variant="on">
+      <input pInputText id="title" name="title" [(ngModel)]="title" required />
+      <label for="title">Título</label>
+    </p-floatlabel>
 
-  <label for="author">Autor</label><br>
-  <input type="text" name="author" id="author" [(ngModel)]="author"> <br>
+    <p-floatlabel variant="on">
+      <input pInputText id="author" name="author" [(ngModel)]="author" required />
+      <label for="author">Autor</label>
+    </p-floatlabel>
 
-  <label for="personalCode">Código</label><br>
-  <input type="text" name="personalCode" id="personalCode" [(ngModel)]="personalCode"> <br>
+    <p-floatlabel variant="on">
+      <input pInputText id="personalCode" name="personalCode" [(ngModel)]="personalCode" />
+      <label for="personalCode">Código</label>
+    </p-floatlabel>
 
-  <label for="edition">Edição</label><br>
-  <input type="number" name="edition" id="edition" [(ngModel)]="edition"> <br>
+    <p-floatlabel variant="on">
+      <p-inputNumber id="edition" name="edition" [(ngModel)]="edition" [useGrouping]="false" />
+      <label for="edition">Edição</label>
+    </p-floatlabel>
 
-  <label for="publisher">Editora</label><br>
-  <input type="text" name="publisher" id="publisher" [(ngModel)]="publisher"> <br>
+    <p-floatlabel variant="on">
+      <input pInputText id="publisher" name="publisher" [(ngModel)]="publisher" />
+      <label for="publisher">Editora</label>
+    </p-floatlabel>
 
-  <label for="totalPages">Páginas</label><br>
-  <input type="number" name="totalPages" id="totalPages" [(ngModel)]="totalPages"> <br>
+    <p-floatlabel variant="on">
+      <p-inputNumber id="totalPages" name="totalPages" [(ngModel)]="totalPages" [useGrouping]="false" />
+      <label for="totalPages">Páginas</label>
+    </p-floatlabel>
 
-  <select>
+    <p-floatlabel variant="on">
+      <p-select
+        id="category"
+        name="category"
+        [(ngModel)]="categoryId"
+        [options]="categories"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="Selecione uma categoria"
+        [filter]="true"
+        filterPlaceholder="Buscar categoria"
+        emptyMessage="Nenhuma categoria encontrada"
+        [showClear]="true"
+        styleClass="w-full"
+      />
+      <label for="category">Categoria</label>
+    </p-floatlabel>
 
-  </select>
+    <div class="actions">
+      <p-button label="Salvar" icon="pi pi-check" type="submit" [disabled]="!title || !categoryId" />
+    </div>
+  </form>
+</p-card>
 
-  <p-button label="Salvar" (onClick)="saveBook()"/>
-</form>
+<p-toast />

@@ -1,9 +1,35 @@
-<div class="container">
-  <label for="name">Nome</label><br />
-  <input type="text" id="name" [(ngModel)]="category.name" /><br />
-  <label for="description">Descrição</label><br />
-  <input type="text" id="description" [(ngModel)]="category.description" /><br />
-  <label> <strong>Criado em: </strong> {{formatDate(category.createdAt)}}</label><br />
-  <label> <strong>Atualizado em:</strong> {{formatDate(category.updatedAt)}}</label><br />
-  <button type="submit" (click)="save()">Salvar</button>
-</div>
+<p-toast position="top-right" />
+
+<p-card header="Categoria" subheader="Cadastro / edição" styleClass="category-card">
+  <form (ngSubmit)="save()" #form="ngForm" class="form">
+    <p-floatlabel variant="on">
+      <input pInputText id="name" name="name" [(ngModel)]="category.name" required autocomplete="off" />
+      <label for="name">Nome</label>
+    </p-floatlabel>
+
+    <p-floatlabel variant="on">
+      <textarea pTextarea id="description" name="description" [(ngModel)]="category.description" rows="3"
+        [autoResize]="true"></textarea>
+      <label for="description">Descrição</label>
+    </p-floatlabel>
+
+    @if (editMode) {
+    <p-divider />
+
+    <div class="dates">
+      <span>
+        <i class="pi pi-calendar-plus"></i>
+        <strong>Criado em:</strong> {{ formatDate(category.createdAt) }}
+      </span>
+      <span>
+        <i class="pi pi-calendar-times"></i>
+        <strong>Atualizado em:</strong> {{ formatDate(category.updatedAt) }}
+      </span>
+    </div>
+    }
+
+    <div class="actions">
+      <p-button label="Salvar" icon="pi pi-check" type="submit" [disabled]="!category.name" />
+    </div>
+  </form>
+</p-card>

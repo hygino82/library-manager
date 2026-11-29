@@ -1,44 +1,33 @@
-import {Component, OnInit} from '@angular/core';
-import {ButtonModule} from 'primeng/button';
-import {TableModule} from 'primeng/table';
-import {BookService} from '../../services/book.service';
-import {Book, RequestBookLoan} from '../../../custom.types';
-import {FormsModule} from '@angular/forms';
-import {Tooltip} from 'primeng/tooltip';
-import {ActivatedRoute, Router, RouterLink} from '@angular/router';
-import {BookLoanService} from '../../services/book-loan-service';
+import { Component, OnInit } from '@angular/core';
+import { ButtonModule } from 'primeng/button';
+import { TableModule } from 'primeng/table';
+import { BookService } from '../../services/book.service';
+import { Book, RequestBookLoan } from '../../../custom.types';
+import { FormsModule } from '@angular/forms';
+import { Tooltip } from 'primeng/tooltip';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { BookLoanService } from '../../services/book-loan-service';
 
 @Component({
   selector: 'app-book-list',
   imports: [TableModule, ButtonModule, FormsModule, Tooltip, RouterLink],
   templateUrl: './book-list.html',
   styleUrl: './book-list.css',
-  standalone: true
+  standalone: true,
 })
 export class BookList implements OnInit {
-
-  userId: string = '';
+  userId: string | undefined = '';
   userIsValid = false;
 
-  constructor(private readonly service: BookService,
-              private readonly route: ActivatedRoute,
-              private readonly bookLoanService: BookLoanService,
-              private readonly router: Router) {
-  }
+  constructor(
+    private readonly service: BookService,
+    private readonly route: ActivatedRoute,
+    private readonly bookLoanService: BookLoanService,
+    private readonly router: Router,
+  ) {}
 
   ngOnInit(): void {
     this.getBooks();
-
-    const result = this.route.snapshot.paramMap.get('userId');
-
-    if (!result) {
-      throw new Error('userId não informado na rota');
-    }
-
-    this.userId = result;
-    console.log(`userId : ${this.userId}`);
-
-    this.userIsValid = true;
   }
 
   getBooks() {
@@ -49,7 +38,7 @@ export class BookList implements OnInit {
       },
       error: (err) => {
         console.error('Erro ao carregar livros', err);
-      }
+      },
     });
     console.log(`BookStatus: ${this.status}`);
   }
@@ -65,7 +54,7 @@ export class BookList implements OnInit {
         // Trate o erro, se a remoção falhar
         console.error(`Erro ao remover livro com ID ${id}:`, err);
         // Opcionalmente, você pode querer exibir uma mensagem para o usuário aqui
-      }
+      },
     });
   }
 
@@ -77,7 +66,7 @@ export class BookList implements OnInit {
       },
       error: (err) => {
         console.error('Erro ao buscar o livro:', err);
-      }
+      },
     });
   }
 
@@ -87,10 +76,9 @@ export class BookList implements OnInit {
       this.router.navigate(['/usuarios/livro', bookId]);
       //return;
     } else {
-
       const loanRequest: RequestBookLoan = {
         bookId,
-        userId: this.userId
+        userId: this.userId,
       };
 
       this.bookLoanService.createLoanByUserAndBookId(loanRequest).subscribe({
@@ -98,19 +86,17 @@ export class BookList implements OnInit {
           console.log('Livro emprestado com sucesso');
           this.router.navigate(['/emprestimos']);
         },
-        error: err => {
+        error: (err) => {
           console.error('Erro ao emprestar livro', err);
-        }
+        },
       });
     }
   }
 
-  selectedBook?: Book;  // A linha selecionada
+  selectedBook?: Book; // A linha selecionada
   title: string = '';
   author: string = '';
   status: string = '';
 
   books: Book[] = [];
 }
-
-

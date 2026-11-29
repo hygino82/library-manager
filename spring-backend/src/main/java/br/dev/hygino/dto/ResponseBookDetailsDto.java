@@ -7,24 +7,32 @@ import br.dev.hygino.models.Book;
 import br.dev.hygino.models.BookStatus;
 
 public record ResponseBookDetailsDto(
-                UUID id,
-                String title,
-                String author,
-                String personalCode,
-                Integer edition,
-                String publisher,
-                Integer totalPages,
-                BookStatus bookStatus,
-                String category,
-                LocalDateTime createdAt,
-                LocalDateTime updatedAt) {
+        UUID id,
+        String title,
+        String author,
+        String personalCode,
+        Integer edition,
+        String publisher,
+        Integer totalPages,
+        BookStatus bookStatus,
+        String category,
+        UUID categoryId,
+        LocalDateTime createdAt,
+        LocalDateTime updatedAt) {
 
-        public ResponseBookDetailsDto(Book book) {
-                this(
-                                book.getId(),
-                                book.getTitle(), book.getAuthor(), book.getPersonalCode(),
-                                book.getEdition(), book.getPublisher(), book.getTotalPages(), book.getBookStatus(),
-                                book.getCategory().getName(),
-                                book.getCreatedAt(), book.getUpdatedAt());
-        }
+    public ResponseBookDetailsDto(Book book) {
+        this(
+                book.getId(),
+                book.getTitle(),
+                book.getAuthor(),
+                book.getPersonalCode(),
+                book.getEdition(),
+                book.getPublisher(),
+                book.getTotalPages(),
+                book.getBookStatus(),
+                book.getCategory().getName(),
+                book.getCategory().getId(),
+                book.getCreatedAt(),
+                book.getUpdatedAt());
+    }
 }

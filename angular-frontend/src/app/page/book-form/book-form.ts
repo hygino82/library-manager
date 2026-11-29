@@ -1,7 +1,14 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Button } from 'primeng/button';
 import { ActivatedRoute, Router } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { Button } from 'primeng/button';
+import { CardModule } from 'primeng/card';
+import { FloatLabelModule } from 'primeng/floatlabel';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
+import { ToastModule } from 'primeng/toast';
 import { Book, BookRequest, CategoryDto } from '../../../custom.types';
 import { BookService } from '../../services/book.service';
 import { CategoryService } from '../../services/category.service';
@@ -9,15 +16,26 @@ import { CategoryService } from '../../services/category.service';
 @Component({
   selector: 'app-book-form',
   standalone: true,
-  imports: [FormsModule, Button],
+  imports: [
+    FormsModule,
+    Button,
+    ToastModule,
+    CardModule,
+    FloatLabelModule,
+    InputTextModule,
+    InputNumberModule,
+    SelectModule,
+  ],
+  providers: [MessageService],
   templateUrl: './book-form.html',
   styleUrls: ['./book-form.css'],
 })
 export class BookForm implements OnInit {
-
   editMode = false;
   id?: string;
+
   categories: CategoryDto[] = [];
+  categoryId = '';
 
   title = '';
   author = '';
@@ -30,8 +48,9 @@ export class BookForm implements OnInit {
     private readonly service: BookService,
     private readonly categoryService: CategoryService,
     private readonly route: ActivatedRoute,
-    private readonly router: Router
-  ) { }
+    private readonly router: Router,
+    private readonly messageService: MessageService,
+  ) {}
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
@@ -45,10 +64,16 @@ export class BookForm implements OnInit {
   }
 
   getCategories() {
-  //this.categories=this.categoryService.getCategories();
+    this.categoryService.getCategories().subscribe({
+      next: (result) => {
+        this.categories = result.content;
+      },
+      error: (err) => {
+        this.showError(err, 'Erro ao carregar categorias');
+      },
+    });
   }
 
-  // 🔎 Carrega dados para edição
   findBook(id: string): void {
     this.service.getBook(id).subscribe({
       next: (book: Book) => {
@@ -59,14 +84,16 @@ export class BookForm implements OnInit {
         this.edition = book.edition;
         this.publisher = book.publisher;
         this.totalPages = book.totalPages;
+        // se o seu Book vier como category: { id, name } ou categoryId
+        this.categoryId =
+          (book as any).categoryId ?? (book as any).category?.id ?? '';
       },
       error: (err) => {
-        console.error('Erro ao buscar livro', err);
-      }
+        this.showError(err, 'Erro ao buscar livro');
+      },
     });
   }
 
-  // 📦 Monta o request (create / update)
   private buildRequest(): BookRequest {
     return {
       title: this.title,
@@ -74,11 +101,11 @@ export class BookForm implements OnInit {
       personalCode: this.personalCode,
       edition: this.edition,
       publisher: this.publisher,
-      totalPages: this.totalPages
-    };
+      totalPages: this.totalPages,
+      categoryId: this.categoryId,
+    } as BookRequest;
   }
 
-  // 💾 Salva (create OU update)
   saveBook(): void {
     const request = this.buildRequest();
 
@@ -89,29 +116,37 @@ export class BookForm implements OnInit {
     }
   }
 
-  // ➕ Create
   private createBook(request: BookRequest): void {
     this.service.saveBook(request).subscribe({
-      next: (response) => {
-        console.log('Livro criado com sucesso', response);
-        this.router.navigate(['/livros']); // ajuste se necessário
+      next: () => {
+        this.router.navigate(['/livros']);
       },
       error: (err) => {
-        console.error('Erro ao criar livro', err);
-      }
+        this.showError(err, 'Erro ao criar livro');
+      },
     });
   }
 
-  // ✏️ Update
   private updateBook(id: string, request: BookRequest): void {
     this.service.updateBook(id, request).subscribe({
       next: () => {
-        console.log('Livro atualizado com sucesso');
-        this.router.navigate(['/livros']); // ajuste se necessário
+        this.router.navigate(['/livros']);
       },
       error: (err) => {
-        console.error('Erro ao atualizar livro', err);
-      }
+        this.showError(err, 'Erro ao atualizar livro');
+      },
+    });
+  }
+
+  private showError(err: any, fallback: string) {
+    const detail =
+      err?.error?.message || err?.error?.detail || err?.message || fallback;
+
+    this.messageService.add({
+      severity: 'error',
+      summary: 'Erro',
+      detail,
+      life: 5000,
     });
   }
 }

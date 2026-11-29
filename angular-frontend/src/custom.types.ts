@@ -7,6 +7,8 @@ export type Book = {
   publisher: string;
   totalPages: number;
   bookStatus: string;
+  category: string;
+  categoryId: string;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -14,14 +16,14 @@ export type Book = {
 export type BookPage = {
   content: Book[];
   page: Page;
-}
+};
 
 export type Page = {
   size: number;
   number: number;
   totalPages: number;
   totalElements: number;
-}
+};
 
 export type BookRequest = {
   id?: string;
@@ -42,36 +44,36 @@ export type User = {
   hasLoan: boolean;
   createdAt?: string;
   updatedAt?: string;
-}
+};
 
 export type RequestUserDto = {
   name: string;
   schoolAttribute: string;
   email: string;
   phoneNumber: string;
-}
+};
 
 export type MinUserResponse = {
   id: string;
   name: string;
   schoolAttribute: string;
   hasLoan: boolean;
-}
+};
 
 export type MinUserPage = {
   content: MinUserResponse[];
   page: Page;
-}
+};
 
 export type Attribute = {
   label: string;
   value: string;
-}
+};
 
 export type RequestBookLoan = {
   bookId: string;
   userId: string;
-}
+};
 
 export type BookLoan = {
   id: string;
@@ -84,7 +86,7 @@ export type BookLoan = {
   bookStatus: string;
   userHasLoan: boolean;
   hasActiveLoan: boolean;
-}
+};
 
 export type ResponseBookLoan = {
   id: string;
@@ -94,17 +96,17 @@ export type ResponseBookLoan = {
   endDate: string;
   hasActiveLoan: boolean;
   delayed: boolean;
-}
+};
 
 export type ResponseLoanPage = {
   content: ResponseBookLoan[];
   page: Page;
-}
+};
 
 export type CreateLoanByEmailAndPersonalCodeRequest = {
   email: string;
   personalCode: string;
-}
+};
 
 export type CategoryDto = {
   id: string;
@@ -112,14 +114,14 @@ export type CategoryDto = {
   description: string;
   createdAt: string;
   updatedAt: string;
-}
+};
 
 export type CategoryPage = {
   content: CategoryDto[];
   page: Page;
-}
+};
 
 export type RequestCategoryDto = {
   name: string;
   description: string;
-}
+};

@@ -1,0 +1,32 @@
+.category-card {
+  max-width: 520px;
+  margin: 2rem auto;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.form input,
+.form textarea {
+  width: 100%;
+}
+
+.dates {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  color: var(--p-text-muted-color);
+  font-size: 0.9rem;
+}
+
+.dates i {
+  margin-right: 0.4rem;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
