@@ -3,21 +3,20 @@ package br.dev.hygino.services;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
-import br.dev.hygino.repositories.CategoryRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
-import org.mockito.ArgumentMatchers;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -26,10 +25,11 @@ import br.dev.hygino.BookFactory;
 import br.dev.hygino.dto.BookReportDto;
 import br.dev.hygino.dto.RequestBookDto;
 import br.dev.hygino.dto.ResponseBookDetailsDto;
-import br.dev.hygino.dto.ResponseBookDto;
 import br.dev.hygino.mappers.BookMapper;
 import br.dev.hygino.models.Book;
+import br.dev.hygino.models.Category;
 import br.dev.hygino.repositories.BookRepository;
+import br.dev.hygino.repositories.CategoryRepository;
 import br.dev.hygino.services.exceptions.BookNotFoundException;
 import br.dev.hygino.services.exceptions.BorrowBookException;
 
@@ -40,9 +40,7 @@ class BookServiceTest {
     private RequestBookDto bookInsert;
     private UUID nonExistingId, bookIdWithoutLoan, dependentId;
 
-    @InjectMocks
     private BookService bookService;
-
     private BookMapper bookMapper;
 
     @Mock
@@ -60,18 +58,7 @@ class BookServiceTest {
         newBookEntity = BookFactory.createBookEntityWithoutUse();
         bookInsert = BookFactory.createNewBookRequest();
 
-        when(bookRepository.save(ArgumentMatchers.any())).thenReturn(newBookEntity);
-
-        when(bookRepository.findById(bookIdWithoutLoan)).thenReturn(Optional.of(newBookEntity));
-        when(bookRepository.findById(nonExistingId)).thenReturn(Optional.empty());
-
-        when(bookRepository.findAll()).thenReturn(BookFactory.createBookList());
-
-        doNothing().when(bookRepository).deleteById(dependentId);
-
-        doThrow(DataIntegrityViolationException.class)
-                .when(bookRepository).flush();
-
+        // Mapper real, não mock - o service precisa dele para converter DTO <-> Entity
         bookMapper = Mappers.getMapper(BookMapper.class);
         bookService = new BookService(bookRepository, categoryRepository, bookMapper);
     }
@@ -79,6 +66,10 @@ class BookServiceTest {
     @Test
     @DisplayName("Deve lançar BorrowBookException quando remover um Livro que está emprestado")
     public void removeShouldThrowBorrowBookExceptionWhenBookInUse() {
+        doNothing().when(bookRepository).deleteById(dependentId);
+        doThrow(new DataIntegrityViolationException("FK violation"))
+                .when(bookRepository).flush();
+
         final var res = assertThrows(BorrowBookException.class, () -> {
             bookService.remove(dependentId);
         });
@@ -89,11 +80,23 @@ class BookServiceTest {
     @Test
     @DisplayName("Deve retornar um livro quando os dados forem válidos")
     void insertShouldReturnBookEntityWhenDataIsValid() {
-        final var res = bookService.insert(bookInsert);
-        assertNotNull(res);
-        // estou testando Id porém uuid gerado não é indepotente
-        assertEquals(bookIdWithoutLoan, res.id());
+        // FALTAVA ISSO: insert() faz categoryRepository.findById() antes de tudo.
+        // Sem stub, o Mockito devolvia Optional.empty() e o service lançava DatabaseException.
+        var category = new Category(
+                bookInsert.categoryId(),
+                "Romance",
+                "Obras literárias centradas em relações amorosas e afetivas.",
+                LocalDateTime.parse("2025-01-10T08:30:00"),
+                LocalDateTime.parse("2025-01-10T08:30:00"));
 
+        when(categoryRepository.findById(bookInsert.categoryId()))
+                .thenReturn(Optional.of(category));
+        when(bookRepository.save(any(Book.class))).thenReturn(newBookEntity);
+
+        final ResponseBookDetailsDto res = bookService.insert(bookInsert);
+
+        assertNotNull(res);
+        assertEquals(bookIdWithoutLoan, res.id());
         assertEquals("O Senhor dos anéis", res.title());
         assertEquals(1, res.edition());
         assertEquals("J. R. R. Tolkien", res.author());
@@ -105,6 +108,8 @@ class BookServiceTest {
     @Test
     @DisplayName("Deve lançar BookNotFoundException quando o Id for inválido")
     void findByIdShouldThrowBookNotFoundExceptionWhenIdDoesNotExists() {
+        when(bookRepository.findById(nonExistingId)).thenReturn(Optional.empty());
+
         final var res = assertThrows(BookNotFoundException.class,
                 () -> bookService.findById(nonExistingId));
         assertEquals("Não existe livro com o id: " + nonExistingId, res.getMessage());
@@ -113,6 +118,8 @@ class BookServiceTest {
     @Test
     @DisplayName("Deve retornar um livro quando o Id for válido")
     void findByIdShouldReturnBookWhenIdIsValid() {
+        when(bookRepository.findById(bookIdWithoutLoan)).thenReturn(Optional.of(newBookEntity));
+
         final ResponseBookDetailsDto res = bookService.findById(bookIdWithoutLoan);
         assertNotNull(res);
         assertEquals(bookIdWithoutLoan, res.id());
@@ -127,6 +134,8 @@ class BookServiceTest {
     @Test
     @DisplayName("Deve mostrar o relatório dos livros")
     void ShouldReturnBookReport() {
+        when(bookRepository.findAll()).thenReturn(BookFactory.createBookList());
+
         final BookReportDto result = bookService.getBookReport();
         final long totalBooks = 5L, borrowedBooks = 2L, availableBooks = 3L;
 
