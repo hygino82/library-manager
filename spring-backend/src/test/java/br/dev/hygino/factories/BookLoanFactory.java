@@ -1,4 +1,4 @@
-package br.dev.hygino;
+package br.dev.hygino.factories;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;

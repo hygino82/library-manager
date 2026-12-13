@@ -1,10 +1,9 @@
 package br.dev.hygino.services;
 
-import br.dev.hygino.BookFactory;
+import br.dev.hygino.factories.BookFactory;
 import br.dev.hygino.dto.BookReportDto;
 import br.dev.hygino.dto.RequestBookDto;
 import br.dev.hygino.dto.ResponseBookDetailsDto;
-import br.dev.hygino.dto.ResponseBookDto;
 import br.dev.hygino.services.exceptions.BookNotFoundException;
 import br.dev.hygino.services.exceptions.BorrowBookException;
 import org.junit.jupiter.api.BeforeEach;

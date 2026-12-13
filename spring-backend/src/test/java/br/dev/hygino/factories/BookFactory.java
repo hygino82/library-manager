@@ -1,4 +1,4 @@
-package br.dev.hygino;
+package br.dev.hygino.factories;
 
 import br.dev.hygino.dto.RequestBookDto;
 import br.dev.hygino.models.Book;

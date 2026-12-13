@@ -1,6 +1,6 @@
 package br.dev.hygino.services;
 
-import br.dev.hygino.UserFactory;
+import br.dev.hygino.factories.UserFactory;
 import br.dev.hygino.dto.RequestUserDto;
 import br.dev.hygino.dto.ResponseMinUserDto;
 import br.dev.hygino.dto.ResponseUserDto;

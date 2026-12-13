@@ -5,11 +5,11 @@ import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.orm.ObjectRetrievalFailureException;
 import org.springframework.orm.jpa.JpaObjectRetrievalFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
-
 import br.dev.hygino.dto.RequestUserDto;
 import br.dev.hygino.dto.ResponseMinUserDto;
 import br.dev.hygino.dto.ResponseUserDto;
@@ -60,7 +60,7 @@ public class UserService {
             dtoToEntity(dto, entity);
             entity = userRepository.save(entity);
             return ResponseUserDto.from(entity);
-        } catch (EntityNotFoundException | JpaObjectRetrievalFailureException e) {
+        } catch (EntityNotFoundException | ObjectRetrievalFailureException e) {
             throw new UserNotFoundException("Não existe usuário com o Id: " + id);
         }
     }

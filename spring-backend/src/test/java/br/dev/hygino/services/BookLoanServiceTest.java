@@ -1,11 +1,11 @@
 package br.dev.hygino.services;
 
-import br.dev.hygino.BookFactory;
-import br.dev.hygino.BookLoanFactory;
-import br.dev.hygino.UserFactory;
 import br.dev.hygino.dto.BookLoanReportDto;
 import br.dev.hygino.dto.RequestLoanDto;
 import br.dev.hygino.dto.ResponseBookLoanDto;
+import br.dev.hygino.factories.BookFactory;
+import br.dev.hygino.factories.BookLoanFactory;
+import br.dev.hygino.factories.UserFactory;
 import br.dev.hygino.models.Book;
 import br.dev.hygino.models.BookLoan;
 import br.dev.hygino.models.BookStatus;
@@ -24,9 +24,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -34,8 +34,9 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-@ExtendWith(SpringExtension.class)
+@ExtendWith(MockitoExtension.class)
 class BookLoanServiceTest {
+
     @Mock
     private UserRepository userRepository;
 
@@ -47,55 +48,38 @@ class BookLoanServiceTest {
 
     @InjectMocks
     private BookLoanService bookLoanService;
-    //private BookLoanMapper bookLoanMapper;
 
-    private UUID bookInUseId, bookAvailableId, bookNotExistingId, userAsLoanId, userWithoutLoanId, userNotExistingId;
+    private Book bookEntityAvailable, bookEntityInUse;
+    private User userEntityWithoutBookLoan, userEntityWithBookLoan;
+    private UUID bookInUseId, bookAvailableId, bookNotExistingId;
+    private UUID userAsLoanId, userWithoutLoanId, userNotExistingId;
 
     @BeforeEach
     void setUp() {
-        Book bookEntityAvailable = BookFactory.createBookEntityAvailable();
-        Book bookEntityInUse = BookFactory.createBookEntityInUse();
-        User userEntityWithoutBookLoan = UserFactory.createUserEntityWithoutBookLoan();
-        User userEntityWithBookLoan = UserFactory.createUserEntityWithBookLoan();
+        bookEntityAvailable = BookFactory.createBookEntityAvailable();
+        bookEntityInUse = BookFactory.createBookEntityInUse();
+        userEntityWithoutBookLoan = UserFactory.createUserEntityWithoutBookLoan();
+        userEntityWithBookLoan = UserFactory.createUserEntityWithBookLoan();
 
         bookInUseId = BookFactory.activeLoanId;
         bookAvailableId = BookFactory.inactiveLoanId;
         bookNotExistingId = UUID.fromString("778b5175-20ee-4fe0-845c-dfc1a63fa53c");
 
-        userAsLoanId = UserFactory.createUserEntityWithBookLoan().getId();
-        userWithoutLoanId = UserFactory.createUserEntityWithoutBookLoan().getId();
+        userAsLoanId = userEntityWithBookLoan.getId();
+        userWithoutLoanId = userEntityWithoutBookLoan.getId();
         userNotExistingId = UUID.fromString("68daa45d-b025-484f-86a3-f45de0f73f82");
-
-        Book returnBook = BookFactory.createBookEntityInUse();
-
-        // when(bookRepository.save(bookEntityAvailable)).thenReturn(bookEntityAvailable);
-        when(bookRepository.findById(bookInUseId)).thenReturn(Optional.of(bookEntityInUse));
-        when(bookRepository.findById(bookAvailableId)).thenReturn(Optional.of(bookEntityAvailable));
-        when(bookRepository.findById(bookNotExistingId)).thenReturn(Optional.empty());
-
-        when(userRepository.findById(userAsLoanId)).thenReturn(Optional.of(userEntityWithBookLoan));
-        when(userRepository.findById(userWithoutLoanId)).thenReturn(Optional.of(userEntityWithoutBookLoan));
-        when(userRepository.findById(userNotExistingId)).thenReturn(Optional.empty());
-
-        when(bookLoanRepository.save(any())).thenReturn(new BookLoan(userEntityWithBookLoan, bookEntityAvailable));
-        when(bookLoanRepository.findAll(PageRequest.of(0, 2))).thenReturn(BookLoanFactory.createBookLoanPage());
-        when(bookLoanRepository.findLoanByBook(bookEntityInUse))
-                .thenReturn(Optional.of(BookLoanFactory.createBookLoanActive()));
-
-        returnBook.setBookStatus(BookStatus.AVAILABLE);
-
-        when(bookLoanRepository.findLoanByBook(bookEntityInUse))
-                .thenReturn(Optional.of(BookLoanFactory.createBookLoanActive()));
-
-        bookLoanService = new BookLoanService(bookLoanRepository, userRepository, bookRepository);
     }
 
     @Test
     @DisplayName("Deve retornar um empréstimo quando o usuário não tiver livros emprestados e o livro estiver disponível")
     void whenUserHasNoLoanAndTheBookIsAvailableReturnLoan() {
-        final ResponseBookLoanDto res = bookLoanService.insertUsingIds(new RequestLoanDto(userWithoutLoanId, bookAvailableId));
-        Assertions.assertNotNull(res);
+        when(userRepository.findById(userWithoutLoanId)).thenReturn(Optional.of(userEntityWithoutBookLoan));
+        when(bookRepository.findById(bookAvailableId)).thenReturn(Optional.of(bookEntityAvailable));
+        when(bookLoanRepository.save(any())).thenReturn(new BookLoan(userEntityWithBookLoan, bookEntityAvailable));
 
+        final ResponseBookLoanDto res = bookLoanService.insertUsingIds(new RequestLoanDto(userWithoutLoanId, bookAvailableId));
+
+        Assertions.assertNotNull(res);
         Assertions.assertEquals(BookFactory.activeLoanId, res.bookId());
         Assertions.assertEquals(UserFactory.userEntityWithoutLoanId, res.userId());
         Assertions.assertTrue(res.userHasLoan());
@@ -104,7 +88,9 @@ class BookLoanServiceTest {
 
     @Test
     @DisplayName("Deve lançar UserNotFoundException quando o id do usuário não existir")
-    void shouldThrowExceptionWhenInvalidUserId() throws RuntimeException {
+    void shouldThrowExceptionWhenInvalidUserId() {
+        when(userRepository.findById(userNotExistingId)).thenReturn(Optional.empty());
+
         final UserNotFoundException res = Assertions.assertThrows(UserNotFoundException.class,
                 () -> bookLoanService.insertUsingIds(new RequestLoanDto(userNotExistingId, bookAvailableId)));
         Assertions.assertEquals("Usuário não encontrado!", res.getMessage());
@@ -112,23 +98,31 @@ class BookLoanServiceTest {
 
     @Test
     @DisplayName("Deve lançar BookNotFoundException quando o id do livro não existir")
-    void shouldThrowExceptionWhenInvalidBookId() throws RuntimeException {
+    void shouldThrowExceptionWhenInvalidBookId() {
+        when(userRepository.findById(userWithoutLoanId)).thenReturn(Optional.of(userEntityWithoutBookLoan));
+        when(bookRepository.findById(bookNotExistingId)).thenReturn(Optional.empty());
+
         final BookNotFoundException res = Assertions.assertThrows(BookNotFoundException.class,
                 () -> bookLoanService.insertUsingIds(new RequestLoanDto(userWithoutLoanId, bookNotExistingId)));
         Assertions.assertEquals("Livro não encontrado!", res.getMessage());
     }
 
     @Test
-    @DisplayName("Deve lançar IllegalArgumentException quando o usuário tiver livro emprestado")
-    void shouldThrowExceptionWhenUserHasLoan() throws RuntimeException {
+    @DisplayName("Deve lançar UserAlreadyBorrowedBookException quando o usuário tiver livro emprestado")
+    void shouldThrowExceptionWhenUserHasLoan() {
+        when(userRepository.findById(userAsLoanId)).thenReturn(Optional.of(userEntityWithBookLoan));
+
         final UserAlreadyBorrowedBookException res = Assertions.assertThrows(UserAlreadyBorrowedBookException.class,
                 () -> bookLoanService.insertUsingIds(new RequestLoanDto(userAsLoanId, bookAvailableId)));
         Assertions.assertEquals("O usuário já possui um empréstimo ativo!", res.getMessage());
     }
 
     @Test
-    @DisplayName("Deve lançar IllegalArgumentException quando o livro estiver emprestado")
-    void shouldThrowBookAlreadyLoanedExceptionWhenBookInUse() throws RuntimeException {
+    @DisplayName("Deve lançar BookAlreadyLoanedException quando o livro estiver emprestado")
+    void shouldThrowBookAlreadyLoanedExceptionWhenBookInUse() {
+        when(userRepository.findById(userWithoutLoanId)).thenReturn(Optional.of(userEntityWithoutBookLoan));
+        when(bookRepository.findById(bookInUseId)).thenReturn(Optional.of(bookEntityInUse));
+
         final BookAlreadyLoanedException res = Assertions.assertThrows(BookAlreadyLoanedException.class,
                 () -> bookLoanService.insertUsingIds(new RequestLoanDto(userWithoutLoanId, bookInUseId)));
         Assertions.assertEquals("O livro não está disponível para empréstimo!", res.getMessage());
@@ -138,7 +132,10 @@ class BookLoanServiceTest {
     @DisplayName("O método findAll deve retornar uma página")
     void findAllShouldReturnPage() {
         final PageRequest pageable = PageRequest.of(0, 2);
+        when(bookLoanRepository.findAll(pageable)).thenReturn(BookLoanFactory.createBookLoanPage());
+
         final Page<BookLoanReportDto> res = bookLoanService.findAllLoans(pageable);
+
         Assertions.assertNotNull(res);
         Assertions.assertEquals(2, res.getContent().size());
         Assertions.assertEquals("O Guarani", res.getContent().get(0).bookTitle());
@@ -150,6 +147,8 @@ class BookLoanServiceTest {
     @Test
     @DisplayName("Deve lançar exceção quando Id do livro for inválido")
     void returnBookShouldThrowExceptionWhenInvalidBookId() {
+        when(bookRepository.findById(bookNotExistingId)).thenReturn(Optional.empty());
+
         final var res = Assertions.assertThrows(IllegalArgumentException.class,
                 () -> bookLoanService.returnBook(bookNotExistingId));
         Assertions.assertEquals("Livro não encontrado!", res.getMessage());
@@ -158,38 +157,25 @@ class BookLoanServiceTest {
     @Test
     @DisplayName("Ao devolver um livro, deve desmarcar o empréstimo e deixar o usuário sem empréstimo ativo")
     void returnBookShouldUpdateStatusAndClearUserLoan() {
-
-        // --- ARRANGE ---
-
-        // Book carregado pelo findById
         Book book = BookFactory.createBookEntityInUse();
-        when(bookRepository.findById(bookInUseId)).thenReturn(Optional.of(book));
-
-        // User do empréstimo
         User user = UserFactory.createUserEntityWithBookLoan();
 
-        // Empréstimo ativo retornado pelo findLoanByBook
         BookLoan activeLoan = BookLoanFactory.createBookLoanActive();
         activeLoan.setBook(book);
         activeLoan.setUser(user);
 
-        when(bookLoanRepository.findLoanByBook(book)).thenReturn(Optional.of(activeLoan));
-
-        // Mock dos saves (o service chama save de TUDO)
-        when(bookRepository.save(any(Book.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        // Empréstimo inativo retornado pelo save final
         BookLoan inactiveLoan = BookLoanFactory.createBookLoanInactive();
         inactiveLoan.setBook(book);
         inactiveLoan.setUser(user);
 
+        when(bookRepository.findById(bookInUseId)).thenReturn(Optional.of(book));
+        when(bookLoanRepository.findLoanByBook(book)).thenReturn(Optional.of(activeLoan));
+        when(bookRepository.save(any(Book.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
         when(bookLoanRepository.save(any(BookLoan.class))).thenReturn(inactiveLoan);
 
-        // --- ACT ---
         ResponseBookLoanDto res = bookLoanService.returnBook(bookInUseId);
 
-        // --- ASSERT ---
         Assertions.assertNotNull(res);
         Assertions.assertEquals("Iracema", res.bookTitle());
         Assertions.assertEquals(BookStatus.AVAILABLE, res.bookStatus());
@@ -200,24 +186,56 @@ class BookLoanServiceTest {
     @Test
     @DisplayName("Deve lançar exceção quando o livro não for cadastrado")
     void renewBookShouldThrowExceptionWhenInvalidId() {
+        when(bookRepository.findById(bookNotExistingId)).thenReturn(Optional.empty());
+
         final var res = Assertions.assertThrows(IllegalArgumentException.class,
                 () -> bookLoanService.renewBook(bookNotExistingId));
         Assertions.assertEquals("Livro não encontrado!", res.getMessage());
     }
 
     @Test
-    @DisplayName("Deve lançar exceção do livro não tiver empréstimo")
+    @DisplayName("Deve lançar exceção quando o livro não tiver empréstimo")
     void returnBookShouldThrowExceptionWhenBookDoesNotHaveLoan() {
-        // final long bookIdWithoutLoan = 4L;
-        when(bookRepository.findById(bookAvailableId))
-                .thenReturn(Optional.of(BookFactory.createBookEntityAvailable()));
-        /*
-         * when(bookLoanRepository.findLoanByBook(BookFactory.
-         * createBookEntityWithoutLoans())) .thenReturn(Optional.empty());
-         */
+        when(bookRepository.findById(bookAvailableId)).thenReturn(Optional.of(bookEntityAvailable));
 
         final var res = Assertions.assertThrows(IllegalArgumentException.class,
                 () -> bookLoanService.returnBook(bookAvailableId));
         Assertions.assertEquals("Livro não está emprestado!", res.getMessage());
+    }
+
+    @Test
+    @DisplayName("Deve renovar o empréstimo com sucesso quando o livro estiver emprestado")
+    void renewBookShouldExtendLoanWhenBookIsInUse() {
+        Book book = BookFactory.createBookEntityInUse();
+        User user = UserFactory.createUserEntityWithBookLoan();
+
+        BookLoan activeLoan = BookLoanFactory.createBookLoanActive();
+        activeLoan.setBook(book);
+        activeLoan.setUser(user);
+
+        var bookInUseId = UUID.fromString("67c07b66-b6c0-4b12-94d6-bb53fed078d9");
+
+        when(bookRepository.findById(bookInUseId)).thenReturn(Optional.of(book));
+        when(bookLoanRepository.findLoanByBook(book)).thenReturn(Optional.of(activeLoan));
+        when(bookLoanRepository.save(any(BookLoan.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseBookLoanDto res = bookLoanService.renewBook(bookInUseId);
+
+        Assertions.assertNotNull(res);
+        Assertions.assertEquals(bookInUseId, res.bookId());
+        Assertions.assertEquals("Iracema", res.bookTitle());
+        Assertions.assertEquals(BookStatus.IN_USE, res.bookStatus());
+        Assertions.assertTrue(res.userHasLoan());
+        Assertions.assertTrue(res.hasActiveLoan());
+    }
+
+    @Test
+    @DisplayName("Deve lançar exceção ao tentar renovar um livro que não está emprestado")
+    void renewBookShouldThrowExceptionWhenBookDoesNotHaveLoan() {
+        when(bookRepository.findById(bookAvailableId)).thenReturn(Optional.of(bookEntityAvailable));
+
+        final var res = Assertions.assertThrows(IllegalArgumentException.class,
+                () -> bookLoanService.renewBook(bookAvailableId));
+        Assertions.assertEquals("Nenhum empréstimo ativo encontrado para o livro!", res.getMessage());
     }
 }

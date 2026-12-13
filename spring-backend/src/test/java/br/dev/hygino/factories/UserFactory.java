@@ -1,4 +1,4 @@
-package br.dev.hygino;
+package br.dev.hygino.factories;
 
 import java.util.ArrayList;
 import java.util.Arrays;
