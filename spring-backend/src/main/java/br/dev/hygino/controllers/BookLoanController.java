@@ -36,7 +36,6 @@ public class BookLoanController {
         return ResponseEntity.ok(res);
     }
 
-
     @PostMapping
     @Operation(summary = "Emprestar livro", description = "Realiza o empréstimo de um livro")
     public ResponseEntity<?> insert(@RequestBody @Valid RequestLoanDto dto) {
@@ -82,6 +81,13 @@ public class BookLoanController {
     @GetMapping("active")
     public ResponseEntity<List<LoanDetailsProjection>> getActiveLoans() {
         List<LoanDetailsProjection> result = service.findActiveLoans();
+        return ResponseEntity.ok(result);
+    }
+
+    @PatchMapping("/{loanId}")
+    @Operation(summary = "Devolver livro", description = "Realiza a devolução de um livro")
+    public ResponseEntity<BookLoanReportDto> returnedLoan(@PathVariable UUID loanId) {
+        final var result = service.returnLoan(loanId);
         return ResponseEntity.ok(result);
     }
 }

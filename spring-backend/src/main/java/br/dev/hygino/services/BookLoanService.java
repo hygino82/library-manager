@@ -36,8 +36,8 @@ public class BookLoanService {
     private final BookLoanMapper bookLoanMapper = new BookLoanMapperImpl();
 
     public BookLoanService(BookLoanRepository bookLoanRepository,
-                           UserRepository userRepository,
-                           BookRepository bookRepository) {
+            UserRepository userRepository,
+            BookRepository bookRepository) {
         this.bookLoanRepository = bookLoanRepository;
         this.userRepository = userRepository;
         this.bookRepository = bookRepository;
@@ -154,5 +154,19 @@ public class BookLoanService {
     @Transactional(readOnly = true)
     public List<LoanDetailsProjection> findActiveLoans() {
         return bookLoanRepository.findBooksWithLoans();
+    }
+
+    @Transactional
+    public BookLoanReportDto returnLoan(UUID loanId) {
+        var loan = bookLoanRepository.findById(loanId)
+                .orElseThrow(() -> new BookLoanNotFoundException("Empréstimo não encontrado!"));
+
+        loan.setActive(false);
+        loan.getBook().setBookStatus(BookStatus.AVAILABLE);
+        loan.getUser().setHasLoan(false);
+
+        loan = bookLoanRepository.saveAndFlush(loan);
+
+        return new BookLoanReportDto(loan);
     }
 }
